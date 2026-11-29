@@ -157,7 +157,7 @@ class ConcatFuse:
         """Send the glob list to concat-fuse and return the filename of the virtual file"""
 
         # write the file list to concat-fuse
-        globs_serialized = "\0".join(globs)
+        globs_serialized: bytes = b"\0".join([os.fsencode(g) for g in globs])
         with open(os.path.join(self.basedir, "from-glob0/control"), "wb") as fout:
             fout.write(globs_serialized)
 
@@ -169,12 +169,13 @@ class ConcatFuse:
     def zip(self, zip):
         """Send the zip to concat-fuse and return the filename of the virtual file"""
 
-        # write the zip filename list to concat-fuse
+        # write the zip filename to concat-fuse
+        zip_serialized: bytes = os.fsencode(zip)
         with open(os.path.join(self.basedir, "from-zip/control"), "wb") as fout:
-            fout.write(zip)
+            fout.write(zip_serialized)
 
         # return the virtual file name
-        multifile_id = hashlib.sha1(zip).hexdigest()
+        multifile_id = hashlib.sha1(zip_serialized).hexdigest()
         virtual_file = os.path.join(self.basedir, "from-zip", multifile_id)
         return virtual_file
 
@@ -253,7 +254,7 @@ def make_virtual_filename(args):
 
     for f in args.from_file0:
         with open(f, "rb") as fin:
-            files.extend(splitlines0(fin.read()))
+            files.extend(splitlines0(os.fsdecode(fin.read())))
 
     files.extend(args.FILES)
 
