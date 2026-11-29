@@ -36,7 +36,7 @@ class ConcatFuse:
             basedir = ConcatFuse.find_basedir()
 
         if os.path.ismount(basedir):
-            subprocess.check_call(["fusermount", "-u", basedir])
+            subprocess.check_call(["fusermount3", "-u", basedir])
 
     @staticmethod
     def find_basedir():

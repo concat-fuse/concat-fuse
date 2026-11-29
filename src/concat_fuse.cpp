@@ -14,8 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-#define FUSE_USE_VERSION 26
-
 #include "concat_fuse.hpp"
 
 #include <algorithm>
@@ -33,7 +31,7 @@
 
 namespace {
 
-int concat_getattr(const char* path, struct stat* stbuf)
+int concat_getattr(const char* path, struct stat* stbuf, struct fuse_file_info*)
 {
   try
   {
@@ -54,7 +52,7 @@ int concat_getattr(const char* path, struct stat* stbuf)
   }
 }
 
-int concat_utimens(const char* path, const struct timespec tv[2])
+int concat_utimens(const char* path, const struct timespec tv[2], struct fuse_file_info*)
 {
   try
   {
@@ -169,7 +167,7 @@ int concat_opendir(const char* path, struct fuse_file_info* fi)
 }
 
 int concat_readdir(const char* path, void* buf, fuse_fill_dir_t filler, off_t offset,
-                   struct fuse_file_info* fi)
+                   struct fuse_file_info* fi, enum fuse_readdir_flags)
 {
   try
   {
@@ -202,7 +200,7 @@ int concat_releasedir(const char* path, struct fuse_file_info* fi)
 
 }
 
-int concat_truncate(const char* path, off_t offset)
+int concat_truncate(const char* path, off_t offset, struct fuse_file_info*)
 {
   try
   {

@@ -32,7 +32,7 @@
             ];
 
             buildInputs = with pkgs; [
-              fuse
+              fuse3
               gtest
               minizip
               openssl
