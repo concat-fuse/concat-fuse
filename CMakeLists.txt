@@ -30,7 +30,7 @@ find_library(RT rt)
 
 find_package(OpenSSL COMPONENTS Crypto REQUIRED)
 find_package(PkgConfig REQUIRED)
-pkg_search_module(FUSE REQUIRED fuse IMPORTED_TARGET)
+pkg_search_module(FUSE REQUIRED fuse3 IMPORTED_TARGET)
 pkg_search_module(MINIZIP REQUIRED minizip IMPORTED_TARGET)
 
 set(CMAKE_CXX_STANDARD 14)
@@ -46,6 +46,7 @@ list(REMOVE_ITEM CONCAT_FUSE_SOURCES_CXX src/main.cpp)
 add_library(libconcat-fuse STATIC ${CONCAT_FUSE_SOURCES_CXX})
 set_target_properties(libconcat-fuse PROPERTIES OUTPUT_NAME concat-fuse)
 target_compile_definitions(libconcat-fuse PUBLIC -D__STDC_CONSTANT_MACROS)
+target_compile_definitions(libconcat-fuse PUBLIC FUSE_USE_VERSION=31)
 target_compile_options(libconcat-fuse PRIVATE  ${WARNINGS_CXX_FLAGS})
 target_include_directories(libconcat-fuse PUBLIC src/)
 target_link_libraries(libconcat-fuse PUBLIC
