@@ -39,7 +39,10 @@ within those directories will create a virtual file containing
 all the content of the individual files. The
 \*(T<\fIfrom\-zip/control\fR\*(T> only takes only a single
 filename, without a '\e0'. The name of the virtual file is the
-SHA1 checksum of the data written to the control file.
+SHA1 checksum of the data written to the control file. The
+virtual file can also be accessed with an arbitrary extension
+appended to its name (e.g. \*(T<\fI{sha1}.vob\fR\*(T>),
+which helps applications that detect file types by extension.
 .SH "SEE ALSO"
 \fBcfconcat\fR(1),
 \fBfuse\fR(8)

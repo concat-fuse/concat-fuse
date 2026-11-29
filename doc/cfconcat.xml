@@ -68,7 +68,10 @@
       <varlistentry>
         <term><option>-u</option>, <option>--unmount</option></term>
         <listitem>
-          <para>Unmount concat-fuse</para>
+          <para>Unmount concat-fuse. Symlinks given as
+          <replaceable>FILES</replaceable> that point to a virtual
+          file are removed as well, including any intermediate
+          symlinks in the chain.</para>
         </listitem>
       </varlistentry>
 
@@ -106,11 +109,11 @@
         <listitem>
           <para>Add a suffix to the virtual filename, useful in cases
           when an application can't handle arbitary filenames and
-          require a file extension to be present. The
-          <replaceable>SUFFIX</replaceable> is appended directly to
-          the filename and should thus include a dot (i.e.
-          <filename>.zip</filename> and not just
-          <filename>zip</filename></para>
+          require a file extension to be present (e.g.
+          <filename>.zip</filename>, a missing leading dot is
+          added). concat-fuse makes each virtual file available
+          under its name with any extension appended, so no
+          additional files or symlinks are created.</para>
         </listitem>
       </varlistentry>
 

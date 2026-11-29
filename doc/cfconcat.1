@@ -40,7 +40,10 @@ cumbersome to deal with.
 Display help text and exit.
 .TP 
 \*(T<\fB\-u\fR\*(T>, \*(T<\fB\-\-unmount\fR\*(T>
-Unmount concat-fuse
+Unmount concat-fuse. Symlinks given as
+\fIFILES\fR that point to a virtual
+file are removed as well, including any intermediate
+symlinks in the chain.
 .TP 
 \*(T<\fB\-e\fR\*(T> \fIEXE\fR, \*(T<\fB\-\-exe\fR\*(T> \fIEXE\fR 
 Use EXE instead of concat-fuse
@@ -57,11 +60,11 @@ Continue even when files are missing
 \*(T<\fB\-\-ext\fR\*(T> \fISUFFIX\fR
 Add an suffix to the virtual filename, useful in cases
 where an application can't handle arbitary filenames and
-require an extension for proper detection. The
-\fISUFFIX\fR is appended directly to
-the filename and should thus include a dot (i.e.
-\*(T<\fI\&.zip\fR\*(T> and not just
-\*(T<\fIzip\fR\*(T>
+require an extension for proper detection (e.g.
+\*(T<\fI\&.zip\fR\*(T>, a missing leading dot is
+added). concat-fuse makes each virtual file available
+under its name with any extension appended, so no
+additional files or symlinks are created.
 .TP 
 \fIFILES\fR
 Files to virtually concatenate

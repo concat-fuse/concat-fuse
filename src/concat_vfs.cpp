@@ -16,6 +16,7 @@
 
 #include "concat_vfs.hpp"
 
+#include <algorithm>
 #include <inttypes.h>
 #include <stdint.h>
 #include <map>
@@ -51,6 +52,16 @@ traverse_simple_directory(SimpleDirectory& directory,
   }
 }
 
+/** Returns true if NAME looks like a multifile id, i.e. a hex encoded SHA1 */
+bool
+is_multifile_id(const std::string& name)
+{
+  return name.size() == 40 &&
+    std::all_of(name.begin(), name.end(), [](char c){
+        return ('0' <= c && c <= '9') || ('a' <= c && c <= 'f');
+      });
+}
+
 } // namespace
 
 ConcatVFS::ConcatVFS() :
@@ -76,14 +87,33 @@ ConcatVFS::lookup(const std::string& path)
   }
 
   auto it = m_entries.find(path);
+  if (it != m_entries.end())
+  {
+    return it->second;
+  }
+
+  // "{dir}/{multifile_id}.{ext}" is an alias for "{dir}/{multifile_id}",
+  // this allows giving the virtual files an arbitrary extension
+  std::string::size_type const slash = path.rfind('/');
+  std::string::size_type const dot = path.find('.', slash == std::string::npos ? 0 : slash + 1);
+  if (dot == std::string::npos)
+  {
+    return nullptr;
+  }
+
+  std::string const stem = path.substr(0, dot);
+  if (!is_multifile_id(stem.substr(slash == std::string::npos ? 0 : slash + 1)))
+  {
+    return nullptr;
+  }
+
+  it = m_entries.find(stem);
   if (it == m_entries.end())
   {
     return nullptr;
   }
-  else
-  {
-    return it->second;
-  }
+
+  return it->second;
 }
 
 void

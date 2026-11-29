@@ -50,4 +50,31 @@ TEST(ConcatVFSTest, entry_cache)
   EXPECT_TRUE(vfs->lookup("/from-glob0/") == nullptr);
 }
 
+TEST(ConcatVFSTest, extension_alias)
+{
+  std::string const id = "0123456789abcdef0123456789abcdef01234567";
+
+  auto vfs = std::make_unique<ConcatVFS>();
+  auto root = std::make_unique<SimpleDirectory>();
+  {
+    auto dir = std::make_unique<SimpleDirectory>();
+    dir->add_file("control", std::make_unique<SimpleFile>("control"));
+    dir->add_file(id, std::make_unique<SimpleFile>("data"));
+    root->add_directory("from-file0", std::move(dir));
+  }
+  vfs->set_root(std::move(root));
+
+  Entry* entry = vfs->lookup("/from-file0/" + id);
+  ASSERT_TRUE(entry != nullptr);
+  EXPECT_EQ(entry, vfs->lookup("/from-file0/" + id + ".vob"));
+  EXPECT_EQ(entry, vfs->lookup("/from-file0/" + id + ".tar.gz"));
+  EXPECT_EQ(entry, vfs->lookup("/from-file0/" + id + "."));
+
+  EXPECT_TRUE(vfs->lookup("/from-file0/control.vob") == nullptr);
+  EXPECT_TRUE(vfs->lookup("/from-file0/" + id + "x.vob") == nullptr);
+  EXPECT_TRUE(vfs->lookup("/from-file0/" + id.substr(1) + ".vob") == nullptr);
+  EXPECT_TRUE(vfs->lookup("/from-glob0/" + id + ".vob") == nullptr);
+  EXPECT_TRUE(vfs->lookup("/from-file0.d/" + id) == nullptr);
+}
+
 /* EOF */

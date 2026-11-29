@@ -31,37 +31,25 @@ class ConcatFuse:
 
     @staticmethod
     def unmount(basedir=None, links=None):
-        """Remove the given symlink chains and the --ext symlinks, then unmount concat-fuse"""
+        """Remove the given symlink chains, then unmount concat-fuse"""
 
         if basedir is None:
             basedir = ConcatFuse.find_basedir()
 
-        linksdir = ConcatFuse.find_linksdir(basedir)
-
         # validate all chains first, so nothing is removed on error
-        chains = [ConcatFuse.symlink_chain(link, [basedir, linksdir]) for link in (links or [])]
+        chains = [ConcatFuse.symlink_chain(link, basedir) for link in (links or [])]
         for chain in chains:
             # remove in reverse order, the user given link goes last
             for link in reversed(chain):
                 if os.path.islink(link):
                     os.unlink(link)
 
-        if os.path.isdir(linksdir):
-            for name in os.listdir(linksdir):
-                path = os.path.join(linksdir, name)
-                if os.path.islink(path):
-                    os.unlink(path)
-            try:
-                os.rmdir(linksdir)
-            except OSError:
-                pass
-
         if os.path.ismount(basedir):
             subprocess.check_call(["fusermount3", "-u", basedir])
 
     @staticmethod
-    def symlink_chain(link: str, roots: List[str]) -> List[str]:
-        """Return the chain of symlinks starting at LINK, raise if it doesn't end in one of ROOTS"""
+    def symlink_chain(link: str, basedir: str) -> List[str]:
+        """Return the chain of symlinks starting at LINK, raise if it doesn't end in BASEDIR"""
 
         chain: List[str] = []
         path = os.path.abspath(link)
@@ -75,33 +63,11 @@ class ConcatFuse:
             raise Exception("{}: not a symlink".format(link))
 
         final = os.path.realpath(path)
-        for root in roots:
-            root = os.path.realpath(root)
-            if os.path.commonpath([final, root]) == root:
-                return chain
+        root = os.path.realpath(basedir)
+        if os.path.commonpath([final, root]) == root:
+            return chain
 
         raise Exception("{}: symlink does not point into concat-fuse".format(link))
-
-    @staticmethod
-    def find_linksdir(basedir=None):
-        """Directory holding the symlinks created by --ext, placed next to the mountpoint"""
-
-        if basedir is None:
-            basedir = ConcatFuse.find_basedir()
-        return os.path.normpath(basedir) + "-links"
-
-    @staticmethod
-    def make_ext_link(virtual_filename: str, ext: str, basedir=None) -> str:
-        """Create a symlink to VIRTUAL_FILENAME with extension EXT and return its name"""
-
-        linksdir = ConcatFuse.find_linksdir(basedir)
-        os.makedirs(linksdir, mode=0o700, exist_ok=True)
-
-        link_name = os.path.join(linksdir, os.path.basename(virtual_filename) + ext)
-        tmp_name = link_name + ".tmp{}".format(os.getpid())
-        os.symlink(virtual_filename, tmp_name)
-        os.replace(tmp_name, link_name)
-        return link_name
 
     @staticmethod
     def find_basedir():
@@ -134,7 +100,7 @@ class ConcatFuse:
         self.check_version()
 
     def check_version(self):
-        expected_version = "3"
+        expected_version = "4"
         with open(os.path.join(self.basedir, "VERSION")) as fin:
             version = fin.read().rstrip()
         if version != expected_version:
@@ -199,15 +165,15 @@ def parse_args():
 
     concat_fuse_group = parser.add_argument_group("concat-fuse options")
     concat_fuse_group.add_argument('-u', '--unmount', action='store_true',
-                                   help=("Unmount concat-fuse and remove the --ext symlinks, "
-                                         "symlinks given as FILES are removed as well"))
+                                   help=("Unmount concat-fuse, symlinks to virtual files given as FILES "
+                                         "are removed as well"))
     concat_fuse_group.add_argument('-e', '--exe', metavar="EXE", type=str, help="Use EXE instead of concat-fuse")
     concat_fuse_group.add_argument('-m', '--mountpoint', metavar="MOUNTPOINT", type=str, default=None,
                                    help="Use MOUNTPOINT instead of default")
 
     general_group = parser.add_argument_group("general options")
     general_group.add_argument('--ext', metavar="EXT", type=str,
-                               help="Add an extension to the virtual filename")
+                               help="Add an extension to the virtual filename (e.g. '.vob')")
 
     files_group = parser.add_argument_group("file list options", "Options for static file lists.")
     files_group.add_argument('-n', '--dry-run', action='store_true',
@@ -322,7 +288,9 @@ def main():
         if virtual_filename is None:
             pass  # --dry-run
         elif args.ext is not None:
-            print(ConcatFuse.make_ext_link(virtual_filename, args.ext, args.mountpoint))
+            # concat-fuse accepts "{multifile_id}.{ext}" as alias for "{multifile_id}"
+            ext = args.ext if args.ext.startswith(".") else "." + args.ext
+            print(virtual_filename + ext)
         else:
             print(virtual_filename)
 
